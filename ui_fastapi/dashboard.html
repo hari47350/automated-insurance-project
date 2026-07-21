@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>QuoteIQ AI Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+font-family:Arial;
+background:#eef2f7;
+padding:40px;
+}
+
+.container{
+max-width:1100px;
+margin:auto;
+background:white;
+padding:30px;
+border-radius:12px;
+box-shadow:0 8px 25px rgba(0,0,0,0.08);
+}
+
+h1{
+text-align:center;
+margin-bottom:30px;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:20px;
+margin-top:20px;
+}
+
+.card{
+background:white;
+padding:20px;
+border-radius:10px;
+box-shadow:0 3px 10px rgba(0,0,0,0.08);
+text-align:center;
+}
+
+.pipeline{
+display:flex;
+justify-content:space-between;
+margin-top:30px;
+}
+
+.agent{
+background:#2563eb;
+color:white;
+padding:12px 15px;
+border-radius:8px;
+}
+
+.inputs{
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:10px;
+}
+
+input,select{
+padding:8px;
+}
+
+button{
+margin-top:20px;
+width:100%;
+padding:12px;
+background:#2563eb;
+color:white;
+border:none;
+font-size:16px;
+cursor:pointer;
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+<div class="container">
+
+<h1>QuoteIQ Multi-Agent Insurance Analyzer</h1>
+
+<div class="inputs">
+
+<input id="age" value="35" placeholder="Driver Age">
+<input id="exp" value="10" placeholder="Experience">
+<input id="acc" value="0" placeholder="Accidents">
+<input id="cit" value="1" placeholder="Citations">
+
+<input id="vehicles" value="2" placeholder="Vehicles">
+<input id="drivers" value="2" placeholder="Drivers">
+<input id="miles" value="12000" placeholder="Annual Miles">
+<input id="vehiclecost" value="25000" placeholder="Vehicle Cost">
+
+<input id="salary" value="85000" placeholder="Salary">
+<input id="premium" value="700" placeholder="Quoted Premium">
+
+<select id="coverage">
+<option>Comprehensive</option>
+<option>Collision</option>
+<option>Liability</option>
+</select>
+
+<select id="region">
+<option>West</option>
+<option>East</option>
+<option>North</option>
+<option>South</option>
+</select>
+
+</div>
+
+<button onclick="analyze()">Run AI Pipeline</button>
+
+<div class="pipeline">
+
+<div class="agent">Agent 1<br>Risk</div>
+<div class="agent">Agent 2<br>Conversion</div>
+<div class="agent">Agent 3<br>Premium</div>
+<div class="agent">Agent 4<br>Decision</div>
+
+</div>
+
+<div class="grid">
+
+<div class="card">
+<h3>Risk Tier</h3>
+<div id="risk">-</div>
+</div>
+
+<div class="card">
+<h3>Conversion Probability</h3>
+<canvas id="conversionChart"></canvas>
+</div>
+
+<div class="card">
+<h3>Premium Recommendation</h3>
+<div id="premiumResult">-</div>
+</div>
+
+<div class="card">
+<h3>Final Decision</h3>
+<div id="decision">-</div>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+let chart;
+
+async function analyze(){
+
+const data = {
+
+HH_Vehicles:parseInt(vehicles.value),
+HH_Drivers:parseInt(drivers.value),
+
+Driver_Age:parseInt(age.value),
+Driving_Exp:parseInt(exp.value),
+
+Prev_Accidents:parseInt(acc.value),
+Prev_Citations:parseInt(cit.value),
+
+Annual_Miles_Mid:parseInt(miles.value),
+Vehicle_Cost_Mid:parseInt(vehiclecost.value),
+Salary_Mid:parseInt(salary.value),
+
+Coverage:coverage.value,
+Agent_Type:"EA",
+Region:region.value,
+Sal_Range:"80-120k",
+
+Re_Quote:1,
+Quoted_Premium:parseFloat(premium.value),
+
+Q_Valid_DT:5
+
+}
+
+const res = await fetch("http://127.0.0.1:8000/analyze",{
+
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify(data)
+
+})
+
+const result = await res.json()
+
+showResults(result)
+
+}
+
+function showResults(result){
+
+const risk=result.agent_outputs.agent1.risk_tier_name
+const conv=result.agent_outputs.agent2.conversion_probability
+const prem=result.agent_outputs.agent3.recommended_premium
+const decision=result.final_decision.action
+
+document.getElementById("risk").innerText=risk
+document.getElementById("premiumResult").innerText="$"+prem
+document.getElementById("decision").innerText=decision
+
+drawChart(conv)
+
+}
+
+function drawChart(value){
+
+const ctx=document.getElementById("conversionChart")
+
+if(chart) chart.destroy()
+
+chart=new Chart(ctx,{
+
+type:"doughnut",
+
+data:{
+labels:["Bind","No Bind"],
+datasets:[{
+data:[value,100-value],
+backgroundColor:["#22c55e","#ef4444"]
+}]
+},
+
+options:{
+plugins:{
+legend:{display:false}
+}
+}
+
+})
+
+}
+
+</script>
+
+</body>
+
+</html>

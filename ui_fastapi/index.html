@@ -1,0 +1,39 @@
+from fastapi import FastAPI
+from pydantic import BaseModel
+from pipeline.quote_pipeline import run_pipeline
+
+app = FastAPI()
+
+
+class Quote(BaseModel):
+
+    Driver_Age: int
+    Driving_Exp: int
+    Prev_Accidents: int
+    Prev_Citations: int
+    Annual_Miles: int
+    Veh_Usage: str
+
+    Coverage: str
+    Agent_Type: str
+    Region: str
+
+    Sal_Range: str
+    HH_Drivers: int
+
+    Quoted_Premium: float
+    Re_Quote: int
+    Q_Valid_DT: int
+
+
+@app.get("/")
+def root():
+    return {"message": "QuoteIQ API running"}
+
+
+@app.post("/analyze")
+def analyze(quote: Quote):
+
+    result = run_pipeline(quote.dict())
+
+    return result
